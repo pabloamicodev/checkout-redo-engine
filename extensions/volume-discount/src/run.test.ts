@@ -487,6 +487,15 @@ describe("volume discount", () => {
       ).toEqual(EMPTY_DISCOUNT);
     });
 
+    it.each(["protein-edu-lp-b", "protein-pdp-b", "metabolism-pdp-b", "greens-pdp-b", "hydration-pdp-b", "creatine-pdp-b"])(
+      "ignores B arm lines tagged %s",
+      (landingSource) => {
+        expect(
+          run(input([productLine({ id: "b-line", productId: "product-1", quantity: 3, total: "134.97", landingSource })])),
+        ).toEqual(EMPTY_DISCOUNT);
+      },
+    );
+
     it("applies volume tiers while ignoring Nektar GLP-1 lines of the same product", () => {
       expect(
         run(

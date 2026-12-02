@@ -40,9 +40,17 @@ function isTier(value: unknown): value is Tier {
   );
 }
 
-// `__landing_source` values whose lines get no volume discount. Only TRU's Protein edu
-// landings set "protein-edu-lp", so other stores are unaffected.
-const EXCLUDED_LANDING_SOURCES = new Set(["protein-edu-lp"]);
+// `__landing_source` values whose lines get no volume discount. Only TRU sets these (Protein
+// edu landings, their B arm and the PDP buy box B arms), so other stores are unaffected.
+const EXCLUDED_LANDING_SOURCES = new Set([
+  "protein-edu-lp",
+  "protein-edu-lp-b",
+  "protein-pdp-b",
+  "metabolism-pdp-b",
+  "greens-pdp-b",
+  "hydration-pdp-b",
+  "creatine-pdp-b",
+]);
 
 type RunConfig = {
   excludeQuizBundleLines: boolean;
