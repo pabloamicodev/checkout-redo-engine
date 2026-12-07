@@ -136,6 +136,8 @@ export function run(input: RunInput): FunctionRunResult {
   for (const line of input.cart.lines) {
     if (line.bundleItem?.value === "true") continue;
     if (line.nektarGlp1?.value) continue;
+    // Wholesale portal lines (theme: b2b-portal.js) already carry B2B catalog prices: no volume tiers.
+    if (line.b2b?.value === "true") continue;
     // Product Quiz results (theme: sections/product-quiz.liquid) bulk-add a
     // bundle's own component products, priced down to a fixed bundle total by
     // a separate discount Function (hpn-scripts-migration). Those lines must

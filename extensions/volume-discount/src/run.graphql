@@ -22,6 +22,9 @@ query RunInput {
       nektarGlp1: attribute(key: "_nektar_glp1") {
         value
       }
+      b2b: attribute(key: "_b2b") {
+        value
+      }
       landingSource: attribute(key: "__landing_source") {
         value
       }

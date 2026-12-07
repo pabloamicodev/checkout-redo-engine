@@ -67,6 +67,7 @@ function productLine({
         amount: total,
       },
     },
+    b2b: null,
     bundleItem: bundleItem
       ? {
           __typename: "Attribute",
@@ -120,6 +121,7 @@ function customProductLine(id: string, quantity = 1, total = "10.00"): CustomPro
         amount: total,
       },
     },
+    b2b: null,
     bundleItem: null,
     quizBundleId: null,
     nektarGlp1: null,
@@ -392,6 +394,13 @@ describe("volume discount", () => {
   });
 
   describe("eligibility guards", () => {
+    it("skips wholesale portal lines (_b2b = true) but not other lines", () => {
+      const portal = productLine({ id: "line-1", productId: "product-1", quantity: 3, total: "90.00" });
+      portal.b2b = { __typename: "Attribute", value: "true" };
+      expect(run(input([portal]))).toEqual(EMPTY_DISCOUNT);
+      expect(run(input([productLine({ id: "line-2", productId: "product-1", quantity: 3, total: "90.00" })])).discounts.length).toBeGreaterThan(0);
+    });
+
     it("does not count lines without the volume discount metafield", () => {
       expect(
         run(
