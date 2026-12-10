@@ -52,6 +52,30 @@ const EXCLUDED_LANDING_SOURCES = new Set([
   "creatine-pdp-b",
 ]);
 
+// TRU PDP buy box B arms. Promo Engine prices each product on its own quantity (1 unit: no
+// discount, 2: 15%, 3+: 20%), so a cart that mixes products (1 Metabolism + 1 Protein) got
+// nothing. These lines count their units together across products and a product whose own
+// quantity earns less than that combined tier gets the difference here. The tiers mirror the
+// B cards (bulk 15% / 20%); a product already at the combined tier is left to Promo Engine.
+const PDP_B_SOURCES = new Set([
+  "protein-pdp-b",
+  "metabolism-pdp-b",
+  "greens-pdp-b",
+  "hydration-pdp-b",
+  "creatine-pdp-b",
+]);
+const PDP_B_CROSS_TIERS: Tier[] = [
+  { qty: 2, percent: 15 },
+  { qty: 3, percent: 20 },
+];
+const PDP_B_LABEL = "Volume Discount";
+
+function pdpBPercent(qty: number): number {
+  let percent = 0;
+  for (const tier of PDP_B_CROSS_TIERS) if (qty >= tier.qty) percent = tier.percent;
+  return percent;
+}
+
 type RunConfig = {
   excludeQuizBundleLines: boolean;
 };
@@ -132,6 +156,7 @@ function applyTiersWithinGroup(
 export function run(input: RunInput): FunctionRunResult {
   const config = readConfig(input.discountNode.metafield?.jsonValue);
   const eligibleLines: EligibleLine[] = [];
+  const pdpBLines: EligibleLine[] = [];
 
   for (const line of input.cart.lines) {
     if (line.bundleItem?.value === "true") continue;
@@ -143,7 +168,15 @@ export function run(input: RunInput): FunctionRunResult {
     // but only on stores that actually run that quiz (see readConfig above).
     if (config.excludeQuizBundleLines && line.quizBundleId?.value) continue;
     // Landings with their own Promo Engine pricing: volume tiers must not compete with it.
-    if (line.landingSource?.value && EXCLUDED_LANDING_SOURCES.has(line.landingSource.value)) continue;
+    if (line.landingSource?.value && EXCLUDED_LANDING_SOURCES.has(line.landingSource.value)) {
+      if (PDP_B_SOURCES.has(line.landingSource.value) && line.merchandise.__typename === "ProductVariant") {
+        const total = parseFloat(line.cost.totalAmount.amount as string);
+        if (Number.isFinite(total) && total > 0) {
+          pdpBLines.push({ id: line.id, productId: line.merchandise.product.id, quantity: line.quantity, total, tiers: [] });
+        }
+      }
+      continue;
+    }
 
     const merch = line.merchandise;
     // __typename check + fallback: skip non-ProductVariant lines (e.g. gift cards)
@@ -167,7 +200,7 @@ export function run(input: RunInput): FunctionRunResult {
     });
   }
 
-  if (eligibleLines.length === 0) return EMPTY_DISCOUNT;
+  if (eligibleLines.length === 0 && pdpBLines.length === 0) return EMPTY_DISCOUNT;
 
   const groups = new Map<string, EligibleLine[]>();
   for (const line of eligibleLines) {
@@ -182,6 +215,23 @@ export function run(input: RunInput): FunctionRunResult {
   const discounts: FunctionRunResult["discounts"] = [];
   for (const groupLines of groups.values()) {
     applyTiersWithinGroup(groupLines, discounts);
+  }
+
+  const pdpBQty = pdpBLines.reduce((sum, line) => sum + line.quantity, 0);
+  const pdpBCross = pdpBPercent(pdpBQty);
+  if (pdpBCross > 0) {
+    const pdpBGroups = new Map<string, EligibleLine[]>();
+    for (const line of pdpBLines) {
+      const group = pdpBGroups.get(line.productId);
+      if (group) group.push(line);
+      else pdpBGroups.set(line.productId, [line]);
+    }
+    for (const groupLines of pdpBGroups.values()) {
+      const ownQty = groupLines.reduce((sum, line) => sum + line.quantity, 0);
+      if (pdpBCross <= pdpBPercent(ownQty)) continue;
+      const tier: Tier = { qty: 1, percent: pdpBCross, discount_label: PDP_B_LABEL };
+      applyTiersWithinGroup(groupLines.map((line) => ({ ...line, tiers: [tier] })), discounts);
+    }
   }
 
   if (discounts.length === 0) return EMPTY_DISCOUNT;

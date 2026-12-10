@@ -496,6 +496,77 @@ describe("volume discount", () => {
       },
     );
 
+    it("PDP B lines of different products count together: 1 + 1 gets 15% each", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "met", productId: "product-1", quantity: 1, total: "49.99", landingSource: "metabolism-pdp-b" }),
+            productLine({ id: "pro", productId: "product-2", quantity: 1, total: "49.99", landingSource: "protein-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("met", "7.50", "Volume Discount"), discount("pro", "7.50", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: three units across products get 20%, on the subscription price too", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "met", productId: "product-1", quantity: 1, total: "44.99", landingSource: "metabolism-pdp-b" }),
+            productLine({ id: "gre", productId: "product-2", quantity: 1, total: "49.99", landingSource: "greens-pdp-b" }),
+            productLine({ id: "hyd", productId: "product-3", quantity: 1, total: "39.99", landingSource: "hydration-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("met", "9.00", "Volume Discount"), discount("gre", "10.00", "Volume Discount"), discount("hyd", "8.00", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: a product already at the combined tier is left to Promo Engine", () => {
+      // 2 Protein (own tier 15%) + 1 Metabolism: 3 units = 20% for both, the 2-pack moves up too.
+      expect(
+        run(
+          input([
+            productLine({ id: "pro", productId: "product-2", quantity: 2, total: "99.98", landingSource: "protein-pdp-b" }),
+            productLine({ id: "met", productId: "product-1", quantity: 1, total: "49.99", landingSource: "metabolism-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("pro", "20.00", "Volume Discount"), discount("met", "10.00", "Volume Discount")],
+      });
+      // 3 Protein + 1 Metabolism: Protein is already at 20%, only Metabolism moves.
+      expect(
+        run(
+          input([
+            productLine({ id: "pro", productId: "product-2", quantity: 3, total: "149.97", landingSource: "protein-pdp-b" }),
+            productLine({ id: "met", productId: "product-1", quantity: 1, total: "49.99", landingSource: "metabolism-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("met", "10.00", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: a single product keeps getting nothing here, and untagged lines do not count", () => {
+      expect(
+        run(input([productLine({ id: "pro", productId: "product-2", quantity: 2, total: "99.98", landingSource: "protein-pdp-b" })])),
+      ).toEqual(EMPTY_DISCOUNT);
+      expect(
+        run(
+          input([
+            productLine({ id: "met", productId: "product-1", quantity: 1, total: "49.99", landingSource: "metabolism-pdp-b" }),
+            productLine({ id: "edu", productId: "product-2", quantity: 1, total: "49.99", landingSource: "protein-edu-lp-b" }),
+            productLine({ id: "plain", productId: "product-3", quantity: 1, total: "10.00", tiers: null }),
+          ]),
+        ),
+      ).toEqual(EMPTY_DISCOUNT);
+    });
+
     it("applies volume tiers while ignoring Nektar GLP-1 lines of the same product", () => {
       expect(
         run(
