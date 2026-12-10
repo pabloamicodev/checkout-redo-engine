@@ -506,7 +506,7 @@ describe("volume discount", () => {
         ),
       ).toEqual({
         discountApplicationStrategy: DiscountApplicationStrategy.All,
-        discounts: [discount("met", "7.50", "Bundle & Save"), discount("pro", "7.50", "Bundle & Save")],
+        discounts: [discount("met", "7.50", "Volume Discount"), discount("pro", "7.50", "Volume Discount")],
       });
     });
 
@@ -521,7 +521,7 @@ describe("volume discount", () => {
         ),
       ).toEqual({
         discountApplicationStrategy: DiscountApplicationStrategy.All,
-        discounts: [discount("met", "9.00", "Bundle & Save"), discount("gre", "10.00", "Bundle & Save"), discount("hyd", "8.00", "Bundle & Save")],
+        discounts: [discount("met", "9.00", "Volume Discount"), discount("gre", "10.00", "Volume Discount"), discount("hyd", "8.00", "Volume Discount")],
       });
     });
 
@@ -536,7 +536,7 @@ describe("volume discount", () => {
         ),
       ).toEqual({
         discountApplicationStrategy: DiscountApplicationStrategy.All,
-        discounts: [discount("pro", "20.00", "Bundle & Save"), discount("met", "10.00", "Bundle & Save")],
+        discounts: [discount("pro", "20.00", "Volume Discount"), discount("met", "10.00", "Volume Discount")],
       });
       // 3 Protein + 1 Metabolism: Protein is already at 20%, only Metabolism moves.
       expect(
@@ -548,7 +548,7 @@ describe("volume discount", () => {
         ),
       ).toEqual({
         discountApplicationStrategy: DiscountApplicationStrategy.All,
-        discounts: [discount("met", "10.00", "Bundle & Save")],
+        discounts: [discount("met", "10.00", "Volume Discount")],
       });
     });
 

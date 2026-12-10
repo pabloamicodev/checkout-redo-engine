@@ -68,7 +68,7 @@ const PDP_B_CROSS_TIERS: Tier[] = [
   { qty: 2, percent: 15 },
   { qty: 3, percent: 20 },
 ];
-const PDP_B_LABEL = "Bundle & Save";
+const PDP_B_LABEL = "Volume Discount";
 
 function pdpBPercent(qty: number): number {
   let percent = 0;
