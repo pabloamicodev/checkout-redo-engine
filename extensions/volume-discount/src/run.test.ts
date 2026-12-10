@@ -487,7 +487,7 @@ describe("volume discount", () => {
       ).toEqual(EMPTY_DISCOUNT);
     });
 
-    it.each(["protein-edu-lp-b", "protein-pdp-b", "metabolism-pdp-b", "greens-pdp-b", "hydration-pdp-b", "creatine-pdp-b"])(
+    it.each(["protein-edu-lp-b", "protein-pdp-b", "metabolism-pdp-b", "greens-pdp-b", "hydration-pdp-b", "creatine-pdp-b", "acv-pdp-b", "detox-pdp-b", "energy-pdp-b", "her-pdp-b"])(
       "ignores B arm lines tagged %s",
       (landingSource) => {
         expect(
@@ -564,6 +564,26 @@ describe("volume discount", () => {
             productLine({ id: "plain", productId: "product-3", quantity: 1, total: "10.00", tiers: null }),
           ]),
         ),
+      ).toEqual(EMPTY_DISCOUNT);
+    });
+
+    it("PDP B: new tags count with old ones: energy + protein 1 + 1 gets 15% each", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "ene", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b" }),
+            productLine({ id: "pro", productId: "product-2", quantity: 1, total: "49.99", landingSource: "protein-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("ene", "7.50", "Volume Discount"), discount("pro", "7.50", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: a single new-tag line at 2 units gets no discount here", () => {
+      expect(
+        run(input([productLine({ id: "acv", productId: "product-1", quantity: 2, total: "99.98", landingSource: "acv-pdp-b" })])),
       ).toEqual(EMPTY_DISCOUNT);
     });
 
