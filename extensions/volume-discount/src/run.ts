@@ -40,18 +40,6 @@ function isTier(value: unknown): value is Tier {
   );
 }
 
-// `__landing_source` values whose lines get no volume discount. Only TRU sets these (Protein
-// edu landings, their B arm and the PDP buy box B arms), so other stores are unaffected.
-const EXCLUDED_LANDING_SOURCES = new Set([
-  "protein-edu-lp",
-  "protein-edu-lp-b",
-  "protein-pdp-b",
-  "metabolism-pdp-b",
-  "greens-pdp-b",
-  "hydration-pdp-b",
-  "creatine-pdp-b",
-]);
-
 // TRU PDP buy box B arms. Promo Engine prices each product on its own quantity (1 unit: no
 // discount, 2: 15%, 3+: 20%), so a cart that mixes products (1 Metabolism + 1 Protein) got
 // nothing. These lines count their units together across products and a product whose own
@@ -63,7 +51,19 @@ const PDP_B_SOURCES = new Set([
   "greens-pdp-b",
   "hydration-pdp-b",
   "creatine-pdp-b",
+  "acv-pdp-b",
+  "detox-pdp-b",
+  "energy-pdp-b",
+  "her-pdp-b",
 ]);
+// `__landing_source` values whose lines get no volume discount. Only TRU sets these (Protein
+// edu landings, their B arm and the PDP buy box B arms), so other stores are unaffected.
+const EXCLUDED_LANDING_SOURCES = new Set([
+  "protein-edu-lp",
+  "protein-edu-lp-b",
+  ...PDP_B_SOURCES,
+]);
+
 const PDP_B_CROSS_TIERS: Tier[] = [
   { qty: 2, percent: 15 },
   { qty: 3, percent: 20 },
