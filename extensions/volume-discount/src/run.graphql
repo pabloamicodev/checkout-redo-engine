@@ -8,6 +8,11 @@ query RunInput {
     lines {
       id
       quantity
+      sellingPlanAllocation {
+        sellingPlan {
+          id
+        }
+      }
       cost {
         totalAmount {
           amount

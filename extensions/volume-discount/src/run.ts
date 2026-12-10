@@ -172,7 +172,9 @@ export function run(input: RunInput): FunctionRunResult {
       if (PDP_B_SOURCES.has(line.landingSource.value) && line.merchandise.__typename === "ProductVariant") {
         const total = parseFloat(line.cost.totalAmount.amount as string);
         if (Number.isFinite(total) && total > 0) {
-          pdpBLines.push({ id: line.id, productId: line.merchandise.product.id, quantity: line.quantity, total, tiers: [] });
+          // Promo Engine counts subscription and one-time units separately, so group by product + mode.
+          const mode = line.sellingPlanAllocation ? "sub" : "once";
+          pdpBLines.push({ id: line.id, productId: `${line.merchandise.product.id}|${mode}`, quantity: line.quantity, total, tiers: [] });
         }
       }
       continue;

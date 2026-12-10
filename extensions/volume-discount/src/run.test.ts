@@ -45,6 +45,7 @@ function productLine({
   quizBundleId,
   nektarGlp1,
   landingSource,
+  subscription = false,
 }: {
   id: string;
   productId: string;
@@ -55,11 +56,15 @@ function productLine({
   quizBundleId?: string;
   nektarGlp1?: string;
   landingSource?: string;
+  subscription?: boolean;
 }): ProductVariantLine {
   return {
     __typename: "CartLine",
     id,
     quantity,
+    sellingPlanAllocation: subscription
+      ? { __typename: "SellingPlanAllocation", sellingPlan: { __typename: "SellingPlan", id: "gid://shopify/SellingPlan/1" } }
+      : null,
     cost: {
       __typename: "CartLineCost",
       totalAmount: {
@@ -585,6 +590,59 @@ describe("volume discount", () => {
       expect(
         run(input([productLine({ id: "acv", productId: "product-1", quantity: 2, total: "99.98", landingSource: "acv-pdp-b" })])),
       ).toEqual(EMPTY_DISCOUNT);
+    });
+
+    it("PDP B: 1 subscription + 1 one-time of the same product gets 15% each", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "sub", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b", subscription: true }),
+            productLine({ id: "once", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("sub", "7.50", "Volume Discount"), discount("once", "7.50", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: 2 subscription + 1 one-time of the same product gets 20% on all three units", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "sub", productId: "product-1", quantity: 2, total: "99.98", landingSource: "energy-pdp-b", subscription: true }),
+            productLine({ id: "once", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("sub", "20.00", "Volume Discount"), discount("once", "10.00", "Volume Discount")],
+      });
+    });
+
+    it("PDP B: 2 one-time units of the same product get nothing here", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "a", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b" }),
+            productLine({ id: "b", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b" }),
+          ]),
+        ),
+      ).toEqual(EMPTY_DISCOUNT);
+    });
+
+    it("PDP B: 1 subscription of A + 1 one-time of B gets 15% each", () => {
+      expect(
+        run(
+          input([
+            productLine({ id: "ene", productId: "product-1", quantity: 1, total: "49.99", landingSource: "energy-pdp-b", subscription: true }),
+            productLine({ id: "pro", productId: "product-2", quantity: 1, total: "49.99", landingSource: "protein-pdp-b" }),
+          ]),
+        ),
+      ).toEqual({
+        discountApplicationStrategy: DiscountApplicationStrategy.All,
+        discounts: [discount("ene", "7.50", "Volume Discount"), discount("pro", "7.50", "Volume Discount")],
+      });
     });
 
     it("applies volume tiers while ignoring Nektar GLP-1 lines of the same product", () => {
